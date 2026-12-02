@@ -30,6 +30,8 @@ export function figureCaption(entry: Entry, index: number, total: number, spec: 
       return `${fig} ${s.name}: ${s.points} points (${stars}), ${s.rings} rings (${started}), the circle ${pct}% swept (${pushed}).`;
     case "curve":
       return `${fig} ${s.name}: ${s.points} points (${stars}), ${s.rings} tiers (${started}), drawn to ${pct}% of its width (${pushed}).`;
+    case "easing":
+      return `${fig} ${s.name}: cubic-bezier(0.35, 0, 0.65, 1) as a spacing chart of 24 frames, ${s.points} points (${stars}), ${s.rings} tiers (${started}), drawn to ${pct}% of its width (${pushed}).`;
     default:
       return `${fig} ${s.name}: depth ${s.depth} (${stars}), ${s.rings} tiers (${started}), ${pct}% of the tips set (${pushed}).`;
   }
