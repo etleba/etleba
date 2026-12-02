@@ -4,6 +4,7 @@ import { specFor } from "./figure";
 import { font, fontsFor } from "./fonts";
 import { hashSeed } from "./random";
 import { tokens } from "./tokens";
+import skillsForMotionSticker from "./stickers/skills-for-motion.webp";
 
 /**
  * Floppy labels (recipe/direction-v5.md, disks). A 3.5" disk's label is a paper sticker, and
@@ -25,6 +26,32 @@ export type Sticker = "paper" | "inverse";
 /** One disk in five is inverse. The seed is the one the covers of version 4 used, so the same disks keep their turn. */
 export function stickerOf(entry: Entry): Sticker {
   return hashSeed(`cover:${entry.name}`) % 5 === 0 ? "inverse" : "paper";
+}
+
+/**
+ * A disk can wear its project's own printed sticker instead of the typeset plate, the way a
+ * product disk carries its maker's label: artwork in the project's design language, cut to the
+ * label's print area (72 by 56 mm, LABEL_ASPECT). Imported through Vite, so it ships as a hashed
+ * asset the service worker keeps. skills-for-motion's is its end card on a label: the S-curve mark
+ * on its plate, the Bodoni Moda wordmark with stitched hyphens, the woven-label stitch and the
+ * install lines (rendered from the pack's own fonts; the source script is kept with its release).
+ */
+const ARTWORK: Record<string, string> = { "skills-for-motion": skillsForMotionSticker };
+const artwork = new Map<string, Promise<HTMLImageElement>>();
+
+function artworkFor(entry: Entry): Promise<HTMLImageElement> | null {
+  const src = entry.placeholder ? undefined : ARTWORK[entry.name];
+  if (!src) return null;
+  let hit = artwork.get(src);
+  if (!hit) {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = src;
+    hit = img.decode().then(() => img);
+    hit.catch(() => artwork.delete(src));
+    artwork.set(src, hit);
+  }
+  return hit;
 }
 
 /** The label's parts, in device pixels for a label `w` wide. */
@@ -65,6 +92,8 @@ function figureFor(entry: Entry, w: number, priority: number): Promise<Pic> {
 
 /** Request a label's art without drawing it (the boot screen warms the cache this way). */
 export function warmLabel(entry: Entry, w: number, priority: number): Promise<unknown> {
+  const art = artworkFor(entry);
+  if (art) return art;
   const t = words(entry);
   return Promise.all([figureFor(entry, w, priority), fontsFor(`${t.name} ${t.code} Ethan Lee Barrett`)]);
 }
@@ -94,6 +123,18 @@ function fitName(ctx: CanvasRenderingContext2D, text: string, width: number, max
 /** The label, `w` device pixels wide. */
 export async function labelCanvas(entry: Entry, w: number, priority = 5): Promise<HTMLCanvasElement> {
   const f = frame(w);
+  const art = artworkFor(entry);
+  if (art) {
+    // A printed sticker: the artwork fills the print area. If it cannot be read, the typeset plate stands in.
+    const img = await art.catch(() => null);
+    if (img) {
+      const [c, ctx] = canvas(w, f.h);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, 0, 0, w, f.h);
+      return c;
+    }
+  }
   const t = tokens();
   const text = words(entry);
   const inverse = stickerOf(entry) === "inverse";
