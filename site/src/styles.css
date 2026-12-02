@@ -788,6 +788,29 @@ h3 {
 .spread__link:hover {
   text-decoration-thickness: 2px;
 }
+/* A disk's film (src/films.ts): the same hard-cropped plate between two rules as the figure, on the
+   deep field, with a caption that says what it is. It plays only when asked. */
+.spread__film {
+  padding: 24px 0 0;
+}
+.film {
+  margin: 0;
+}
+.film__video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: var(--surface-emphasis);
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-quiet);
+}
+.film__caption {
+  margin-top: 8px;
+  max-width: 70ch;
+  font: 500 var(--size-caption) / 1.35 var(--font-sans);
+  color: var(--text-secondary);
+}
 .spread__body {
   padding: 24px 0 72px;
 }

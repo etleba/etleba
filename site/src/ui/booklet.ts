@@ -1,6 +1,7 @@
 import { dateLine, pad2, position, type Entry } from "../catalogue";
 import { figureArt } from "../art";
 import { type FigureSpec, shapeOf, specFor } from "../figure";
+import { filmFigure } from "../films";
 import { readmeHtml } from "../readme";
 import type { State, Store } from "../state";
 import { tokens } from "../tokens";
@@ -43,6 +44,7 @@ export function mountBooklet(root: HTMLElement, store: Store): void {
   const link = root.querySelector<HTMLAnchorElement>("[data-booklet-link]")!;
   const close = root.querySelector<HTMLButtonElement>("[data-booklet-close]")!;
   const body = root.querySelector<HTMLElement>("[data-booklet-body]")!;
+  const film = root.querySelector<HTMLElement>("[data-booklet-film]")!;
   const plate = root.querySelector<HTMLElement>("[data-booklet-figure]")!;
   const caption = root.querySelector<HTMLElement>("[data-booklet-caption]")!;
   let returnFocus: HTMLElement | null = null;
@@ -133,6 +135,10 @@ export function mountBooklet(root: HTMLElement, store: Store): void {
         ].join("");
     link.href = entry.html_url;
     link.closest("p")!.hidden = Boolean(entry.placeholder);
+    // A disk with a film shows it above the README; it is set once per disk, so the README's
+    // loading states never restart it.
+    film.innerHTML = entry.placeholder ? "" : filmFigure(entry.name);
+    film.hidden = !film.innerHTML;
     if (root.hidden) returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     root.hidden = false;
     // The figure is sized to the plate, so it is drawn once the sheet is showing.
@@ -162,6 +168,7 @@ export function mountBooklet(root: HTMLElement, store: Store): void {
 
   function hide(state: State): void {
     token++;
+    film.querySelector("video")?.pause();
     const immediate = state.motion === "reduced";
     root.dataset.phase = "out";
     clearTimeout(leaving);
